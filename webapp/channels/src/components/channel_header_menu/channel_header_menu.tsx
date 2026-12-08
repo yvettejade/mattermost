@@ -157,6 +157,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
                 <ChannelDirectMenu
                     channel={channel}
                     user={user}
+                    dmUser={dmUser}
                     isMuted={isMuted}
                     pluginItems={pluginItems}
                     isFavorite={isFavorite}

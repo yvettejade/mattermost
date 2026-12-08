@@ -88,7 +88,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
     });
 
     it('shows Settings submenu when RestrictDMAndGMAutotranslation is enabled', () => {
@@ -100,6 +100,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.getByText('Settings')).toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
     });
 
     it('shows Auto-translation menu when isChannelAutotranslated is true', () => {
@@ -149,6 +150,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
     it('does not show Settings submenu when the channel is archived', () => {
