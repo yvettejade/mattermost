@@ -1,0 +1,17 @@
+.channel-header__add-header-button {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: rgba(var(--center-channel-color-rgb), 0.75);
+    font-size: 12px;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+        color: rgba(var(--center-channel-color-rgb), 0.88);
+        text-decoration: underline;
+    }
+}
