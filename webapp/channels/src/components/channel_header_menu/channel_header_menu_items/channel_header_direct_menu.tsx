@@ -8,6 +8,8 @@ import {useSelector} from 'react-redux';
 import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {getUser} from 'mattermost-redux/selectors/entities/users';
+import {getUserIdFromChannelName} from 'mattermost-redux/utils/channel_utils';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {canAccessChannelSettings} from 'selectors/views/channel_settings';
@@ -21,6 +23,7 @@ import MenuItemAutotranslation from '../menu_items/autotranslation';
 import MenuItemChannelBookmarks from '../menu_items/channel_bookmarks_submenu';
 import MenuItemChannelSettings from '../menu_items/channel_settings_menu';
 import CloseMessage from '../menu_items/close_message';
+import MenuItemEditConversationHeader from '../menu_items/edit_conversation_header';
 import MenuItemPluginItems from '../menu_items/plugins_submenu';
 import MenuItemToggleFavoriteChannel from '../menu_items/toggle_favorite_channel';
 import MenuItemToggleInfo from '../menu_items/toggle_info';
@@ -40,6 +43,8 @@ interface Props extends Menu.FirstMenuItemProps {
 
 const ChannelHeaderDirectMenu = ({channel, user, isMuted, isMobile, isFavorite, pluginItems, isChannelBookmarksEnabled, isChannelAutotranslated, ...rest}: Props) => {
     const canAccessChannelSettingsForChannel = useSelector((state: GlobalState) => canAccessChannelSettings(state, channel.id));
+    const isBotDM = useSelector((state: GlobalState) => Boolean(getUser(state, getUserIdFromChannelName(user.id, channel.name))?.is_bot));
+    const isArchived = Boolean(channel.delete_at);
 
     return (
         <>
@@ -62,6 +67,11 @@ const ChannelHeaderDirectMenu = ({channel, user, isMuted, isMobile, isFavorite, 
                         channelID={channel.id}
                     />
                 </>
+            )}
+            {!isArchived && !isBotDM && (
+                <MenuItemEditConversationHeader
+                    channel={channel}
+                />
             )}
             {canAccessChannelSettingsForChannel && (
                 <MenuItemChannelSettings

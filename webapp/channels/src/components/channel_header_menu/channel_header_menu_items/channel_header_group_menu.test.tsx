@@ -31,6 +31,9 @@ function getBaseState(): DeepPartial<GlobalState> {
                 channels: {
                     [GM_CHANNEL_ID]: channel,
                 },
+                myMembers: {
+                    [GM_CHANNEL_ID]: {channel_id: GM_CHANNEL_ID, user_id: CURRENT_USER_ID},
+                },
             },
             general: {
                 config: {
@@ -88,7 +91,17 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+    });
+
+    it('shows Edit Header for GM members', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderGroupMenu {...defaultProps}/>
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
     });
 
     it('shows Settings submenu when RestrictDMAndGMAutotranslation is enabled', () => {
@@ -149,6 +162,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
     it('does not show Settings submenu when the channel is archived', () => {
