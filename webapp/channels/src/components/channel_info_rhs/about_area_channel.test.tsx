@@ -6,7 +6,7 @@ import React from 'react';
 import type {Channel} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {renderWithContext, screen, fireEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, fireEvent, userEvent} from 'tests/react_testing_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -122,6 +122,7 @@ describe('channel_info_rhs/about_area_channel', () => {
         actions: {
             editChannelName: jest.fn(),
             editChannelPurpose: jest.fn(),
+            editChannelHeader: jest.fn(),
         },
     };
 
@@ -145,7 +146,9 @@ describe('channel_info_rhs/about_area_channel', () => {
         );
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
-        expect(screen.getAllByLabelText('Edit')).toHaveLength(2);
+
+        // Channel name, purpose and header are all editable
+        expect(screen.getAllByLabelText('Edit')).toHaveLength(3);
     });
 
     test('should trigger editChannelName when clicking channel display name', () => {
@@ -167,5 +170,84 @@ describe('channel_info_rhs/about_area_channel', () => {
         const editButtons = screen.getAllByLabelText('Edit');
         fireEvent.click(editButtons[0]);
         expect(props.actions.editChannelName).toHaveBeenCalled();
+    });
+
+    test('should show "Add a channel header" when the header is empty and the user can edit', async () => {
+        const props = {
+            ...defaultProps,
+            channel: {...defaultProps.channel, header: ''},
+            actions: {
+                ...defaultProps.actions,
+                editChannelHeader: jest.fn(),
+            },
+        };
+
+        renderWithContext(
+            <AboutAreaChannel
+                {...props}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('Channel Header')).toBeInTheDocument();
+        const addButton = screen.getByText('Add a channel header');
+        expect(addButton).toBeInTheDocument();
+
+        await userEvent.click(addButton);
+        expect(props.actions.editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should trigger editChannelHeader when clicking the header edit button', async () => {
+        const props = {
+            ...defaultProps,
+            channel: {...defaultProps.channel, purpose: ''},
+            actions: {
+                ...defaultProps.actions,
+                editChannelHeader: jest.fn(),
+                editChannelPurpose: jest.fn(),
+            },
+        };
+
+        renderWithContext(
+            <AboutAreaChannel
+                {...props}
+            />,
+            initialState,
+        );
+
+        // Edit buttons are rendered for the channel name and the header; the purpose is empty
+        const editButtons = screen.getAllByLabelText('Edit');
+        await userEvent.click(editButtons[editButtons.length - 1]);
+
+        expect(props.actions.editChannelHeader).toHaveBeenCalledTimes(1);
+        expect(props.actions.editChannelPurpose).not.toHaveBeenCalled();
+    });
+
+    test('should show the header as read-only text when the user cannot edit', () => {
+        renderWithContext(
+            <AboutAreaChannel
+                {...defaultProps}
+                canEditChannelProperties={false}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('my channel header')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
+        expect(screen.queryByText('Add a channel header')).not.toBeInTheDocument();
+    });
+
+    test('should hide the header section when the header is empty and the user cannot edit', () => {
+        renderWithContext(
+            <AboutAreaChannel
+                {...defaultProps}
+                channel={{...defaultProps.channel, header: ''}}
+                canEditChannelProperties={false}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByText('Channel Header')).not.toBeInTheDocument();
+        expect(screen.queryByText('Add a channel header')).not.toBeInTheDocument();
     });
 });

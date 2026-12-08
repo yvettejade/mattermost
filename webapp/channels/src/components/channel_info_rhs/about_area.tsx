@@ -42,6 +42,7 @@ interface Props {
     actions: {
         editChannelName: () => void;
         editChannelPurpose: () => void;
+        editChannelHeader: () => void;
     };
 }
 
