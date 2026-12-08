@@ -7,7 +7,7 @@ import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -134,6 +134,10 @@ describe('channel_info_rhs/about_area_gm', () => {
                 username: 'my username2',
             } as UserProfile,
         ],
+        canEditChannelHeader: false,
+        actions: {
+            editChannelHeader: jest.fn(),
+        },
     };
 
     test('should display users avatar', () => {
@@ -169,5 +173,52 @@ describe('channel_info_rhs/about_area_gm', () => {
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
         expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
+    });
+
+    test('should trigger editChannelHeader when the header is editable', () => {
+        const props = {
+            ...defaultProps,
+            canEditChannelHeader: true,
+            actions: {editChannelHeader: jest.fn()},
+        };
+        renderWithContext(
+            <AboutAreaGM
+                {...props}
+            />,
+            initialState,
+        );
+
+        fireEvent.click(screen.getByLabelText('Edit'));
+        expect(props.actions.editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should show the add channel header button when the header is empty and editable', () => {
+        const props = {
+            ...defaultProps,
+            channel: {...defaultProps.channel, header: ''} as Channel,
+            canEditChannelHeader: true,
+            actions: {editChannelHeader: jest.fn()},
+        };
+        renderWithContext(
+            <AboutAreaGM
+                {...props}
+            />,
+            initialState,
+        );
+
+        fireEvent.click(screen.getByText('Add a channel header'));
+        expect(props.actions.editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should not show the add channel header button when the header is empty and not editable', () => {
+        renderWithContext(
+            <AboutAreaGM
+                {...defaultProps}
+                channel={{...defaultProps.channel, header: ''} as Channel}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByText('Add a channel header')).not.toBeInTheDocument();
     });
 });

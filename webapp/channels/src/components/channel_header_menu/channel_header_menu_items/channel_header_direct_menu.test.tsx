@@ -72,10 +72,10 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
     });
 
-    it('does not show Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
+    it('shows Edit Header but not Channel Settings when RestrictDMAndGMAutotranslation is enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
                 <ChannelHeaderDirectMenu {...defaultProps}/>
@@ -83,8 +83,46 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
             getStateWithRestrictedDMAndGM(),
         );
 
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+    });
+
+    it('does not show Edit Header for a bot DM', () => {
+        const botTeammateId = 'bot_teammate_id';
+        const botChannel = TestHelper.getChannelMock({id: DM_CHANNEL_ID, type: 'D', name: `${CURRENT_USER_ID}__${botTeammateId}`});
+        const state = getBaseState();
+        state.entities!.channels!.channels![DM_CHANNEL_ID] = botChannel;
+        state.entities!.users!.profiles![botTeammateId] = TestHelper.getUserMock({id: botTeammateId, is_bot: true});
+
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    channel={botChannel}
+                />
+            </WithTestMenuContext>,
+            state,
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+    });
+
+    it('does not show Edit Header when the channel is archived', () => {
+        const archivedChannel = TestHelper.getChannelMock({id: DM_CHANNEL_ID, type: 'D', delete_at: 1234567890});
+        const state = getBaseState();
+        state.entities!.channels!.channels![DM_CHANNEL_ID] = archivedChannel;
+
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    channel={archivedChannel}
+                />
+            </WithTestMenuContext>,
+            state,
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
     it('shows Auto-translation menu when isChannelAutotranslated is true', () => {

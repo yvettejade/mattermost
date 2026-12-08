@@ -88,6 +88,38 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('shows Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderGroupMenu {...defaultProps}/>
+            </WithTestMenuContext>,
+            getStateWithRestrictedDMAndGM(),
+        );
+
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('does not show Edit Header when the channel is archived', () => {
+        const archivedChannel = TestHelper.getChannelMock({
+            ...channel,
+            delete_at: 1234567890,
+        });
+        const archivedChannelState = getBaseState();
+        archivedChannelState.entities!.channels!.channels![GM_CHANNEL_ID]!.delete_at = 1234567890;
+
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderGroupMenu
+                    {...defaultProps}
+                    channel={archivedChannel}
+                />
+            </WithTestMenuContext>,
+            archivedChannelState,
+        );
+
         expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 

@@ -39,25 +39,31 @@ interface Props {
     dmUser?: DMUser;
     gmUsers?: UserProfile[];
     canEditChannelProperties: boolean;
+    canEditChannelHeader: boolean;
     actions: {
         editChannelName: () => void;
         editChannelPurpose: () => void;
+        editChannelHeader: () => void;
     };
 }
 
-const AboutArea = ({channel, dmUser, gmUsers, canEditChannelProperties, actions}: Props) => {
+const AboutArea = ({channel, dmUser, gmUsers, canEditChannelProperties, canEditChannelHeader, actions}: Props) => {
     return (
         <Container>
             {channel.type === Constants.DM_CHANNEL && dmUser && (
                 <AboutAreaDM
                     channel={channel}
                     dmUser={dmUser}
+                    canEditChannelHeader={canEditChannelHeader}
+                    actions={{editChannelHeader: actions.editChannelHeader}}
                 />
             )}
             {channel.type === Constants.GM_CHANNEL && gmUsers && (
                 <AboutAreaGM
                     channel={channel}
                     gmUsers={gmUsers!}
+                    canEditChannelHeader={canEditChannelHeader}
+                    actions={{editChannelHeader: actions.editChannelHeader}}
                 />
             )}
             {[Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL].includes(channel.type) && (
