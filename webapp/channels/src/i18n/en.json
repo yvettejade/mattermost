@@ -4641,6 +4641,7 @@
   "edit_channel_header_modal.placeholder": "Enter the Channel Header",
   "edit_channel_header_modal.previewHeader": "Edit",
   "edit_channel_header_modal.save": "Save",
+  "edit_channel_header_modal.save_error": "Unable to save the channel header. Please try again.",
   "edit_channel_header_modal.title": "Edit Header for {channel}",
   "edit_channel_header_modal.title_dm": "Edit Header",
   "edit_channel_private_purpose_modal.body": "This text appears in the \"View Info\" modal of the private channel.",
