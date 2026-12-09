@@ -42,22 +42,29 @@ interface Props {
     actions: {
         editChannelName: () => void;
         editChannelPurpose: () => void;
+        editChannelHeader: () => void;
     };
 }
 
 const AboutArea = ({channel, dmUser, gmUsers, canEditChannelProperties, actions}: Props) => {
+    const isArchived = channel.delete_at > 0;
+
     return (
         <Container>
             {channel.type === Constants.DM_CHANNEL && dmUser && (
                 <AboutAreaDM
                     channel={channel}
                     dmUser={dmUser}
+                    canEditChannelHeader={!isArchived && !dmUser.user.is_bot}
+                    actions={{editChannelHeader: actions.editChannelHeader}}
                 />
             )}
             {channel.type === Constants.GM_CHANNEL && gmUsers && (
                 <AboutAreaGM
                     channel={channel}
                     gmUsers={gmUsers!}
+                    canEditChannelHeader={!isArchived}
+                    actions={{editChannelHeader: actions.editChannelHeader}}
                 />
             )}
             {[Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL].includes(channel.type) && (
