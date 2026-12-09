@@ -72,10 +72,10 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
     });
 
-    it('does not show Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
+    it('shows Edit Header but not Channel Settings when RestrictDMAndGMAutotranslation is enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
                 <ChannelHeaderDirectMenu {...defaultProps}/>
@@ -83,8 +83,50 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
             getStateWithRestrictedDMAndGM(),
         );
 
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+    });
+
+    it('does not show Edit Header for bot DMs', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    dmUser={TestHelper.getUserMock({id: 'bot_id', is_bot: true})}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+    });
+
+    it('shows Edit Header for DMs with a regular user', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    dmUser={TestHelper.getUserMock({id: 'other_user_id', is_bot: false})}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('does not show Edit Header when the DM is archived', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    channel={{...channel, delete_at: 1234567890}}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
     it('shows Auto-translation menu when isChannelAutotranslated is true', () => {
