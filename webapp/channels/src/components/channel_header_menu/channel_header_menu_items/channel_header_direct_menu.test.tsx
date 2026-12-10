@@ -5,9 +5,12 @@ import React from 'react';
 
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import * as modalActions from 'actions/views/modals';
+
 import {WithTestMenuContext} from 'components/menu/menu_context_test';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {ModalIdentifiers} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
@@ -72,10 +75,10 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
     });
 
-    it('does not show Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
+    it('shows Edit Header but not Channel Settings when RestrictDMAndGMAutotranslation is enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
                 <ChannelHeaderDirectMenu {...defaultProps}/>
@@ -83,8 +86,64 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
             getStateWithRestrictedDMAndGM(),
         );
 
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+    });
+
+    it('opens the Edit Header dialog when Edit Header is clicked', async () => {
+        const openModalSpy = jest.spyOn(modalActions, 'openModal');
+
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    dmUser={TestHelper.getUserMock({id: 'other_user_id', is_bot: false})}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        await userEvent.click(screen.getByText('Edit Header'));
+
+        expect(openModalSpy).toHaveBeenCalledWith(expect.objectContaining({
+            modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+            dialogProps: {channel},
+        }));
+
+        openModalSpy.mockRestore();
+    });
+
+    it('does not show Edit Header for a bot DM', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    dmUser={TestHelper.getUserMock({id: 'bot_user_id', is_bot: true})}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+    });
+
+    it('does not show Edit Header when the DM is archived', () => {
+        const archivedChannel = TestHelper.getChannelMock({
+            ...channel,
+            delete_at: 1234567890,
+        });
+
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    channel={archivedChannel}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
     it('shows Auto-translation menu when isChannelAutotranslated is true', () => {
