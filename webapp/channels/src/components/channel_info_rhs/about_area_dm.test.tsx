@@ -7,7 +7,7 @@ import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
@@ -129,6 +129,10 @@ describe('channel_info_rhs/about_area_dm', () => {
             is_guest: false,
             status: Constants.UserStatuses.ONLINE,
         },
+        isArchived: false,
+        actions: {
+            editChannelHeader: jest.fn(),
+        },
     };
 
     test('should display user avatar', () => {
@@ -224,16 +228,60 @@ describe('channel_info_rhs/about_area_dm', () => {
         expect(screen.getByText('my bot description')).toBeInTheDocument();
     });
 
-    test('should display channel header', () => {
+    test('should display an editable channel header', () => {
+        const editChannelHeader = jest.fn();
         renderWithContext(
             <AboutAreaDM
                 {...defaultProps}
+                actions={{editChannelHeader}}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('my channel header')).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Edit'));
+        expect(editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should show an add channel header action when the header is empty', () => {
+        const editChannelHeader = jest.fn();
+        renderWithContext(
+            <AboutAreaDM
+                {...defaultProps}
+                channel={{...defaultProps.channel, header: ''}}
+                actions={{editChannelHeader}}
+            />,
+            initialState,
+        );
+
+        fireEvent.click(screen.getByText('Add a channel header'));
+        expect(editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should not allow editing the header of an archived DM', () => {
+        renderWithContext(
+            <AboutAreaDM
+                {...defaultProps}
+                isArchived={true}
             />,
             initialState,
         );
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
         expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
+    });
+
+    test('should not show the add channel header action for an archived DM without header', () => {
+        renderWithContext(
+            <AboutAreaDM
+                {...defaultProps}
+                channel={{...defaultProps.channel, header: ''}}
+                isArchived={true}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByText('Add a channel header')).not.toBeInTheDocument();
     });
 
     test('should not display channel header for bots', () => {
@@ -255,5 +303,28 @@ describe('channel_info_rhs/about_area_dm', () => {
         );
 
         expect(screen.queryByText('my channel header')).not.toBeInTheDocument();
+    });
+
+    test('should not show the add channel header action for bots', () => {
+        const props = {
+            ...defaultProps,
+            channel: {...defaultProps.channel, header: ''} as Channel,
+            dmUser: {
+                ...defaultProps.dmUser,
+                user: {
+                    ...defaultProps.dmUser.user,
+                    is_bot: true,
+                },
+            },
+        };
+        renderWithContext(
+            <AboutAreaDM
+                {...props}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByText('Add a channel header')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
     });
 });

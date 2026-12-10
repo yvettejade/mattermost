@@ -5,9 +5,12 @@ import React from 'react';
 
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import * as modalActions from 'actions/views/modals';
+
 import {WithTestMenuContext} from 'components/menu/menu_context_test';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {ModalIdentifiers} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
@@ -88,7 +91,38 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('shows Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderGroupMenu {...defaultProps}/>
+            </WithTestMenuContext>,
+            getStateWithRestrictedDMAndGM(),
+        );
+
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('opens the Edit Header dialog when Edit Header is clicked', async () => {
+        const openModalSpy = jest.spyOn(modalActions, 'openModal');
+
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderGroupMenu {...defaultProps}/>
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        await userEvent.click(screen.getByText('Edit Header'));
+
+        expect(openModalSpy).toHaveBeenCalledWith(expect.objectContaining({
+            modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+            dialogProps: {channel},
+        }));
+
+        openModalSpy.mockRestore();
     });
 
     it('shows Settings submenu when RestrictDMAndGMAutotranslation is enabled', () => {
@@ -149,6 +183,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
         );
 
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
     it('does not show Settings submenu when the channel is archived', () => {
