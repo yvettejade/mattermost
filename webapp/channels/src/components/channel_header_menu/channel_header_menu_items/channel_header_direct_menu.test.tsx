@@ -72,10 +72,62 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
         );
 
         expect(screen.getByText('Channel Settings')).toBeInTheDocument();
+    });
+
+    it('shows Edit Header for a direct message', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu {...defaultProps}/>
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('shows Edit Header for a human teammate', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    dmUser={TestHelper.getUserMock({is_bot: false})}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
+    });
+
+    it('does not show Edit Header for a bot DM', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    dmUser={TestHelper.getUserMock({is_bot: true})}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
         expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
     });
 
-    it('does not show Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
+    it('does not show Edit Header for an archived direct message', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <ChannelHeaderDirectMenu
+                    {...defaultProps}
+                    channel={{...channel, delete_at: 1}}
+                />
+            </WithTestMenuContext>,
+            getBaseState(),
+        );
+
+        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+    });
+
+    it('shows Edit Header even when RestrictDMAndGMAutotranslation is enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
                 <ChannelHeaderDirectMenu {...defaultProps}/>
@@ -83,7 +135,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
             getStateWithRestrictedDMAndGM(),
         );
 
-        expect(screen.queryByText('Edit Header')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit Header')).toBeInTheDocument();
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
     });
 
