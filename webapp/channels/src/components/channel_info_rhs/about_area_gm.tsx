@@ -14,6 +14,7 @@ import Markdown from 'components/markdown';
 import ProfilePicture from 'components/profile_picture';
 import UserProfileElement from 'components/user_profile';
 
+import EditableArea from './components/editable_area';
 import LineLimiter from './components/linelimiter';
 
 const Usernames = styled.p`
@@ -54,6 +55,17 @@ const ChannelHeader = styled.div`
     margin-bottom: 12px;
 `;
 
+const ChannelHeaderHeading = styled.div`
+    color: rgba(var(--center-channel-color-rgb), 0.75);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.24px;
+    text-transform: uppercase;
+    padding: 4px 0px;
+`;
+
 const ChannelId = styled.div`
     margin-bottom: 12px;
     font-size: 11px;
@@ -65,9 +77,13 @@ const ChannelId = styled.div`
 interface Props {
     channel: Channel;
     gmUsers: UserProfile[];
+    canEditChannelHeader: boolean;
+    actions: {
+        editChannelHeader: () => void;
+    };
 }
 
-const AboutAreaGM = ({channel, gmUsers}: Props) => {
+const AboutAreaGM = ({channel, gmUsers, canEditChannelHeader, actions}: Props) => {
     const {formatMessage} = useIntl();
 
     return (
@@ -102,16 +118,27 @@ const AboutAreaGM = ({channel, gmUsers}: Props) => {
                 </Usernames>
             </UsersArea>
 
-            {channel.header && (
+            {(channel.header || canEditChannelHeader) && (
                 <ChannelHeader>
-                    <LineLimiter
-                        maxLines={4}
-                        lineHeight={20}
-                        moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
-                        lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
-                    >
-                        <Markdown message={channel.header}/>
-                    </LineLimiter>
+                    <ChannelHeaderHeading>
+                        {formatMessage({id: 'channel_info_rhs.about_area.channel_header.heading', defaultMessage: 'Channel Header'})}
+                    </ChannelHeaderHeading>
+                    <EditableArea
+                        editable={canEditChannelHeader}
+                        content={channel.header && (
+                            <LineLimiter
+                                maxLines={4}
+                                lineHeight={20}
+                                moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
+                                lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
+                            >
+                                <Markdown message={channel.header}/>
+                            </LineLimiter>
+                        )}
+                        onEdit={actions.editChannelHeader}
+                        editTooltip={formatMessage({id: 'channel_info_rhs.about_area.edit_channel_header', defaultMessage: 'Edit channel header'})}
+                        emptyLabel={formatMessage({id: 'channel_info_rhs.about_area.add_channel_header', defaultMessage: 'Add a channel header'})}
+                    />
                 </ChannelHeader>
             )}
 

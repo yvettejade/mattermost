@@ -122,6 +122,7 @@ describe('channel_info_rhs/about_area_channel', () => {
         actions: {
             editChannelName: jest.fn(),
             editChannelPurpose: jest.fn(),
+            editChannelHeader: jest.fn(),
         },
     };
 
@@ -145,7 +146,7 @@ describe('channel_info_rhs/about_area_channel', () => {
         );
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
-        expect(screen.getAllByLabelText('Edit')).toHaveLength(2);
+        expect(screen.getAllByLabelText('Edit')).toHaveLength(3);
     });
 
     test('should trigger editChannelName when clicking channel display name', () => {
@@ -167,5 +168,75 @@ describe('channel_info_rhs/about_area_channel', () => {
         const editButtons = screen.getAllByLabelText('Edit');
         fireEvent.click(editButtons[0]);
         expect(props.actions.editChannelName).toHaveBeenCalled();
+    });
+
+    test('should trigger editChannelHeader when clicking the channel header edit button', () => {
+        const props = {
+            ...defaultProps,
+            actions: {
+                ...defaultProps.actions,
+                editChannelHeader: jest.fn(),
+            },
+        };
+
+        renderWithContext(
+            <AboutAreaChannel
+                {...props}
+            />,
+            initialState,
+        );
+
+        const editButtons = screen.getAllByLabelText('Edit');
+        fireEvent.click(editButtons[2]);
+        expect(props.actions.editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should show an add channel header button when the header is empty and the user can edit', () => {
+        const props = {
+            ...defaultProps,
+            channel: {...defaultProps.channel, header: ''},
+            actions: {
+                ...defaultProps.actions,
+                editChannelHeader: jest.fn(),
+            },
+        };
+
+        renderWithContext(
+            <AboutAreaChannel
+                {...props}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('Channel Header')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Add a channel header'));
+        expect(props.actions.editChannelHeader).toHaveBeenCalledTimes(1);
+    });
+
+    test('should not show the channel header section when the header is empty and the user cannot edit', () => {
+        renderWithContext(
+            <AboutAreaChannel
+                {...defaultProps}
+                channel={{...defaultProps.channel, header: ''}}
+                canEditChannelProperties={false}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByText('Channel Header')).not.toBeInTheDocument();
+        expect(screen.queryByText('Add a channel header')).not.toBeInTheDocument();
+    });
+
+    test('should not allow editing a non-empty header when the user cannot edit', () => {
+        renderWithContext(
+            <AboutAreaChannel
+                {...defaultProps}
+                canEditChannelProperties={false}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('my channel header')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
     });
 });
