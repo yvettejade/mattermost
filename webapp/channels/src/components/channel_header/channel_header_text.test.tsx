@@ -3,7 +3,9 @@
 
 import React from 'react';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import ModalController from 'components/modal_controller';
+
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import ChannelHeaderText from './channel_header_text';
@@ -66,33 +68,105 @@ describe('ChannelHeaderText', () => {
         expect(container.childNodes.length).toBe(0);
     });
 
-    test('should return null for DM channels without header', () => {
+    test('should show add header button for DM channels without header', () => {
         const channel = TestHelper.getChannelMock({type: 'D', header: ''});
 
-        const {container} = renderWithContext(
+        renderWithContext(
             <ChannelHeaderText
                 teamId={defaultTeamId}
                 channel={channel}
             />,
         );
 
-        expect(container.childNodes.length).toBe(0);
+        expect(screen.getByRole('button', {name: 'Add a channel header'})).toBeInTheDocument();
     });
 
-    test('should return null for GM channels without header', () => {
+    test('should show add header button for GM channels without header', () => {
         const channel = TestHelper.getChannelMock({type: 'G', header: ''});
 
-        const {container} = renderWithContext(
+        renderWithContext(
             <ChannelHeaderText
                 teamId={defaultTeamId}
                 channel={channel}
             />,
         );
 
-        expect(container.childNodes.length).toBe(0);
+        expect(screen.getByRole('button', {name: 'Add a channel header'})).toBeInTheDocument();
     });
 
-    test('should return null for public channels without header regardless of permissions', () => {
+    test('should open the edit header modal from the add header button', async () => {
+        const channel = TestHelper.getChannelMock({type: 'G', header: '', display_name: 'Group'});
+
+        renderWithContext(
+            <>
+                <ChannelHeaderText
+                    teamId={defaultTeamId}
+                    channel={channel}
+                />
+                <ModalController/>
+            </>,
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Add a channel header'}));
+
+        await waitFor(() => {
+            expect(screen.getByText('Edit Header for Group')).toBeInTheDocument();
+        });
+        expect(screen.getByPlaceholderText('Enter the Channel Header')).toBeInTheDocument();
+    });
+
+    test('should not show add header button when the user cannot edit a public channel header', () => {
+        const channel = TestHelper.getChannelMock({
+            type: 'O',
+            header: '',
+        });
+
+        const state = {
+            entities: {
+                channels: {
+                    myMembers: {
+                        [channel.id]: {channel_id: channel.id, roles: 'channel_role'},
+                    },
+                    roles: {
+                        [channel.id]: new Set(['channel_role']),
+                    },
+                },
+                teams: {
+                    myMembers: {
+                        [defaultTeamId]: {team_id: defaultTeamId, roles: 'team_role'},
+                    },
+                },
+                users: {
+                    currentUserId: 'user_id',
+                    profiles: {
+                        user_id: {
+                            id: 'user_id',
+                            roles: 'system_role',
+                        },
+                    },
+                },
+                roles: {
+                    roles: {
+                        system_role: {permissions: []},
+                        team_role: {permissions: []},
+                        channel_role: {permissions: []},
+                    },
+                },
+            },
+        };
+
+        renderWithContext(
+            <ChannelHeaderText
+                teamId={defaultTeamId}
+                channel={channel}
+            />,
+            state,
+        );
+
+        expect(screen.queryByRole('button', {name: 'Add a channel header'})).not.toBeInTheDocument();
+    });
+
+    test('should show add header button when the user can edit a public channel header', () => {
         const channel = TestHelper.getChannelMock({
             type: 'O',
             header: '',
@@ -132,7 +206,7 @@ describe('ChannelHeaderText', () => {
             },
         };
 
-        const {container} = renderWithContext(
+        renderWithContext(
             <ChannelHeaderText
                 teamId={defaultTeamId}
                 channel={channel}
@@ -140,6 +214,6 @@ describe('ChannelHeaderText', () => {
             state,
         );
 
-        expect(container.childNodes.length).toBe(0);
+        expect(screen.getByRole('button', {name: 'Add a channel header'})).toBeInTheDocument();
     });
 });
